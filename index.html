@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minha comunicação, comunica?</title>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --accent:#007BEA;
+    --accent-dark:#001B71;
+    --accent-light:#B3DFFF;
+    --text:#210000;
+    --text-light:#666666;
+    --border:#e0e0e0;
+    --bg:#ffffff;
+    --bg-soft:#f4f8fe;
+    --selected-bg:#ebf5ff;
+    --selected-border:#007BEA;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:'Aptos','Segoe UI',sans-serif;
+  }
+  .app-header{
+    position:fixed; top:0; left:0; width:100%; height:56px;
+    background:#fff; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; padding:0 24px; z-index:12;
+  }
+  .app-header .logotype{
+    font-family:'Raleway',sans-serif; font-weight:800; font-size:18px;
+    color:var(--accent); letter-spacing:.3px;
+  }
+  .progress-bar{
+    position:fixed; top:56px; left:0; height:4px; width:0%;
+    background:var(--accent); transition:width .3s ease; z-index:11;
+  }
+  .screen{
+    display:none; max-width:680px; margin:0 auto;
+    padding:88px 24px 80px; animation:fadeIn .35s ease;
+  }
+  .screen.active{display:block;}
+  @keyframes fadeIn{
+    from{opacity:0; transform:translateY(10px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+  h1.cover-title{
+    font-family:'Raleway',sans-serif; font-weight:800;
+    font-size:clamp(22px,5vw,32px); color:var(--accent); margin-bottom:16px;
+  }
+  h2.section-title{
+    font-family:'Raleway',sans-serif; font-weight:700;
+    font-size:clamp(18px,4vw,24px); color:var(--accent); margin-bottom:16px;
+  }
+  p{ font-size:clamp(14px,2.3vw,16px); line-height:1.6; color:var(--text); }
+  .img-placeholder{ width:100%; margin-bottom:28px; overflow:hidden; }
+  .img-placeholder.empty{
+    aspect-ratio:16/9; background:var(--bg-soft); border-radius:12px;
+    display:flex; align-items:center; justify-content:center;
+    border:2px dashed var(--border); color:var(--text-light); font-size:14px; text-align:center; padding:16px;
+  }
+  .img-placeholder img{ display:block; width:100%; height:auto; border-radius:0; }
+  .btn-primary{
+    background:var(--accent); color:#fff; font-family:'Raleway',sans-serif;
+    font-weight:700; font-size:15px; padding:13px 28px; border:none;
+    border-radius:8px; cursor:pointer; display:inline-flex; align-items:center; gap:8px;
+  }
+  .btn-primary:hover{ background:#0063c5; }
+  .btn-primary:disabled{ background:#ccc; cursor:not-allowed; }
+  .btn-back{
+    background:none; border:none; color:var(--text-light); font-family:'Aptos',sans-serif;
+    font-size:14px; cursor:pointer; padding:10px 0; display:block; margin-top:12px;
+  }
+  .btn-restart{
+    background:none; border:none; color:var(--text-light); font-family:'Aptos',sans-serif;
+    font-size:13px; cursor:pointer; display:block; margin:16px auto 0; text-align:center; width:100%;
+  }
+  .q-label{ font-size:13px; color:var(--text-light); margin-bottom:8px; }
+  .q-text{
+    font-family:'Raleway',sans-serif; font-weight:700;
+    font-size:clamp(16px,3vw,20px); color:var(--text); margin-bottom:16px;
+  }
+  .hint-box{
+    background:var(--bg-soft); border-radius:8px; padding:12px 16px;
+    font-size:13px; color:var(--text-light); margin-bottom:24px;
+  }
+  .option-item{
+    display:flex; align-items:flex-start; gap:12px; padding:14px 16px;
+    border:1.5px solid var(--border); border-radius:12px; cursor:pointer;
+    background:#fff; width:100%; font-family:inherit; text-align:left;
+    transition:all .2s ease; margin-bottom:10px; font-size:15px;
+  }
+  .option-item .num{
+    font-family:'Raleway',sans-serif; font-weight:700; color:var(--accent); min-width:16px;
+  }
+  .option-item.selected{ border-color:var(--selected-border); background:var(--selected-bg); }
+  .option-item:hover:not(.selected){ border-color:#ccc; background:var(--bg-soft); }
+  .nav-row{ display:flex; flex-direction:column; margin-top:8px; }
+  .result-card{
+    border:1.5px solid var(--border); border-radius:12px; padding:20px; margin-bottom:16px;
+  }
+  .result-card.first{ border-color:var(--accent); background:var(--selected-bg); }
+  .result-eyebrow{
+    font-family:'Raleway',sans-serif; font-weight:700; font-size:12px;
+    color:var(--text-light); text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px;
+  }
+  .result-header{
+    display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; gap:12px;
+  }
+  .result-name{
+    font-family:'Raleway',sans-serif; font-weight:800; text-transform:uppercase;
+    letter-spacing:.5px; font-size:clamp(20px,4.5vw,26px); line-height:1.15;
+  }
+  .result-card.first .result-name{ color:var(--accent); }
+  .result-card:not(.first) .result-name{ color:var(--text); }
+  .result-pct{
+    font-family:'Raleway',sans-serif; font-weight:800; font-size:18px; color:var(--text);
+    white-space:nowrap; padding-top:4px;
+  }
+  .result-name{
+    font-family:'Raleway',sans-serif; font-weight:700; font-size:17px; margin-bottom:8px;
+  }
+  .result-bar-bg{ background:#eee; border-radius:6px; height:10px; overflow:hidden; margin-bottom:10px; }
+  .result-bar-fill{ height:100%; border-radius:6px; transition:width .6s ease; }
+  .result-desc{ font-size:14px; color:var(--text-light); line-height:1.6; }
+  .result-block{ margin-top:12px; }
+  .result-block-label{
+    font-family:'Raleway',sans-serif; font-weight:700; font-size:13px;
+    color:var(--text); margin-bottom:4px;
+  }
+  .sources-text{
+    font-size:11px; color:var(--text-light); line-height:1.5; margin-top:24px;
+  }
+  @media (max-width:480px){
+    .screen{ padding:76px 16px 80px; }
+    .app-header{ padding:0 16px; }
+    .option-item{ padding:12px 14px; }
+    .result-card{ padding:16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <span class="logotype">Crescimentum</span>
+</div>
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- CAPA -->
+<div class="screen active" id="screen-cover">
+  <h1 class="cover-title">Minha comunicação, comunica?</h1>
+  <p>Este é um teste criado para identificar os principais desafios que você pode enfrentar para se comunicar de forma clara e eficiente. Ao responder, tenha em mente que a ideia é reconhecer os padrões de comunicação que estão mais presentes no seu dia a dia.</p>
+  <button class="btn-primary" onclick="goTo('screen-instructions')">Avançar →</button>
+</div>
+
+<!-- INSTRUÇÕES -->
+<div class="screen" id="screen-instructions">
+  <h2 class="section-title">Como responder</h2>
+  <p>Leia cada afirmação e marque, na escala de 1 a 4, a frequência com que ela reflete o seu jeito de se comunicar hoje:</p>
+  <p>
+    <strong>1</strong> Quase nunca<br>
+    <strong>2</strong> Às vezes<br>
+    <strong>3</strong> Frequentemente<br>
+    <strong>4</strong> Quase sempre
+  </p>
+  <p>Não se preocupe em analisar demais: responda com o que vier primeiro à mente.</p>
+  <button class="btn-primary" onclick="startTest()">Iniciar Teste →</button>
+  <button class="btn-back" onclick="goTo('screen-cover')">← Voltar</button>
+</div>
+
+<!-- PERGUNTAS: geradas via JS -->
+<div class="screen" id="screen-question">
+  <div class="q-label" id="qLabel">Pergunta 1 de 12</div>
+  <div class="q-text" id="qText"></div>
+  <div class="hint-box">Pense em situações recentes, no trabalho ou fora dele, e responda com o que vier primeiro à mente.</div>
+  <div id="qOptions"></div>
+  <div class="nav-row">
+    <button class="btn-primary" id="btnNext" disabled onclick="nextQuestion()">Avançar →</button>
+    <button class="btn-back" id="btnPrev" onclick="prevQuestion()">← Voltar</button>
+  </div>
+</div>
+
+<!-- RESULTADOS -->
+<div class="screen" id="screen-results">
+  <h2 class="section-title">Resultado do Diagnóstico</h2>
+  <p>Veja o ranking dos seus principais desafios de comunicação. Entenda o que cada um significa e os efeitos que pode causar em suas atividades e relações. Esse é um mapa que pode guiar seu investimento de energia e atenção durante o treinamento.</p>
+  <div id="resultsList"></div>
+  <button class="btn-primary" id="btnDownload" onclick="generatePDF()" style="width:100%; justify-content:center; margin-bottom:12px;">
+    Baixar resultado em PDF
+  </button>
+  <button class="btn-restart" onclick="restartTest()">Refazer o teste</button>
+  <p class="sources-text">Este é um exercício de reflexão desenvolvido pela Crescimentum para fins de sensibilização prévia ao treinamento, não um instrumento psicométrico validado.<br>
+  Fonte teórica: ROSENBERG, Marshall B. Comunicação não violenta: técnicas para aprimorar relacionamentos pessoais e profissionais. Tradução de Mário Vilela. São Paulo: Ágora, 2006.</p>
+</div>
+
+<script>
+const PILLARS = {
+  observacao: {
+    name: 'Observação',
+    meaning: 'Ao contar uma situação, você já costuma incluir sua própria leitura dela, não só o que de fato aconteceu. É algo muito comum.',
+    effect: 'Quando fatos e julgamentos se misturam, a outra pessoa tende a se sentir avaliada ou atacada antes mesmo de entender o que aconteceu. Isso fecha o espaço para o diálogo, gera respostas defensivas e transforma conversas simples em discussões sobre quem está certo, em vez de sobre o que de fato ocorreu.'
+  },
+  sentimento: {
+    name: 'Sentimento',
+    meaning: 'Nomear com precisão o que você sente em momentos difíceis pode não ser algo tão automático para você ainda.',
+    effect: 'Não nomear o que sente, ou confundir sentimento com opinião sobre o outro, dificulta pedir apoio e reconhecer o próprio estado emocional. Com o tempo, isso costuma se acumular e aparecer de forma indireta: irritação sem causa clara, distanciamento ou reações desproporcionais ao motivo aparente.'
+  },
+  necessidade: {
+    name: 'Necessidade',
+    meaning: 'O que está por trás do seu incômodo em algumas situações nem sempre fica claro nem para você mesmo(a).',
+    effect: 'Sem clareza sobre o que realmente precisa, a pessoa passa a depender de que o outro "adivinhe". Isso gera expectativas não ditas e, quase sempre, frustração quando elas não são atendidas, mesmo que o outro nunca tenha sido informado do que era esperado dele.'
+  },
+  pedido: {
+    name: 'Pedido',
+    meaning: 'Na hora de pedir algo, o desafio pode estar tanto no peso da mensagem, quando ela soa mais como cobrança ou ordem do que você imagina, quanto na clareza dela, quando falta dizer com precisão o que você espera que a pessoa faça.',
+    effect: 'Pedidos vagos ou que soam como cobrança tendem a gerar resistência em vez de colaboração. A pessoa do outro lado sente que não tem escolha real, ou não entende exatamente o que fazer, o que reduz a chance de atendimento espontâneo e alimenta um ciclo de cobrança repetida sobre o mesmo assunto.'
+  }
+};
+
+const QUESTIONS = [
+  { id:1, pillar:'pedido', text:'Meus pedidos costumam soar como ordens ou cobranças, mesmo quando não é essa a intenção.' },
+  { id:2, pillar:'sentimento', text:'Quando alguém pergunta como estou, tenho dificuldade de nomear uma emoção específica além de "bem" ou "mal".' },
+  { id:3, pillar:'necessidade', text:'Fico incomodado(a) com uma situação sem conseguir identificar claramente o que eu realmente preciso naquele momento.' },
+  { id:4, pillar:'observacao', text:'Quando estou frustrado(a) com alguém, uso palavras como "sempre" ou "nunca" para descrever o que a pessoa fez.' },
+  { id:5, pillar:'sentimento', text:'Já usei frases como "sinto que você não me respeita", mesmo sabendo que isso é mais uma opinião do que um sentimento.' },
+  { id:6, pillar:'pedido', text:'Quando peço algo, nem sempre deixo claro que a pessoa pode dizer não.' },
+  { id:7, pillar:'observacao', text:'Descrevo o comportamento do outro usando rótulos ("ele é desorganizado", "ela é grossa") em vez de descrever o fato específico.' },
+  { id:8, pillar:'necessidade', text:'Espero que a outra pessoa "adivinhe" do que eu preciso, em vez de nomear isso diretamente.' },
+  { id:9, pillar:'pedido', text:'Já usei frases vagas como "se organiza melhor" em vez de pedir uma ação específica.' },
+  { id:10, pillar:'sentimento', text:'Evito expressar o que sinto numa conversa difícil, mesmo quando o sentimento está presente.' },
+  { id:11, pillar:'observacao', text:'Às vezes misturo minha interpretação do que aconteceu com o que realmente foi dito ou feito.' },
+  { id:12, pillar:'necessidade', text:'Foco mais em apontar o que o outro fez de errado do que em explicar o que eu preciso.' }
+];
+
+const SCALE = [
+  { v:1, label:'Quase nunca' },
+  { v:2, label:'Às vezes' },
+  { v:3, label:'Frequentemente' },
+  { v:4, label:'Quase sempre' }
+];
+
+let currentIndex = 0;
+let answers = new Array(QUESTIONS.length).fill(null);
+
+function goTo(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+  updateProgressVisibility(id);
+}
+
+function updateProgressVisibility(id){
+  const bar = document.getElementById('progressBar');
+  if(id === 'screen-cover' || id === 'screen-instructions'){
+    bar.style.width = '0%';
+  }
+}
+
+function startTest(){
+  currentIndex = 0;
+  renderQuestion();
+  goTo('screen-question');
+}
+
+function renderQuestion(){
+  const q = QUESTIONS[currentIndex];
+  document.getElementById('qLabel').textContent = `Pergunta ${currentIndex+1} de ${QUESTIONS.length}`;
+  document.getElementById('qText').textContent = q.text;
+
+  const optionsDiv = document.getElementById('qOptions');
+  optionsDiv.innerHTML = '';
+  SCALE.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'option-item' + (answers[currentIndex] === opt.v ? ' selected' : '');
+    btn.innerHTML = `<span class="num">${opt.v}</span><span>${opt.label}</span>`;
+    btn.onclick = () => selectAnswer(opt.v);
+    optionsDiv.appendChild(btn);
+  });
+
+  document.getElementById('btnNext').disabled = answers[currentIndex] === null;
+  document.getElementById('btnPrev').style.visibility = currentIndex === 0 ? 'hidden' : 'visible';
+
+  const answeredCount = answers.filter(a => a !== null).length;
+  const pct = (answeredCount / QUESTIONS.length) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+}
+
+function selectAnswer(value){
+  answers[currentIndex] = value;
+  renderQuestion();
+}
+
+function nextQuestion(){
+  if(answers[currentIndex] === null) return;
+  if(currentIndex < QUESTIONS.length - 1){
+    currentIndex++;
+    renderQuestion();
+    goTo('screen-question');
+  } else {
+    showResults();
+  }
+}
+
+function prevQuestion(){
+  if(currentIndex > 0){
+    currentIndex--;
+    renderQuestion();
+    goTo('screen-question');
+  }
+}
+
+function computeScores(){
+  const totals = { observacao:0, sentimento:0, necessidade:0, pedido:0 };
+  QUESTIONS.forEach((q, i) => {
+    totals[q.pillar] += answers[i];
+  });
+  const maxPerPillar = 12;
+  const ranked = Object.keys(totals).map(key => ({
+    key,
+    name: PILLARS[key].name,
+    meaning: PILLARS[key].meaning,
+    effect: PILLARS[key].effect,
+    score: totals[key],
+    pct: Math.round((totals[key] / maxPerPillar) * 100)
+  })).sort((a,b) => b.score - a.score);
+  return ranked;
+}
+
+const RANK_LABELS = [
+  'Meu maior desafio hoje',
+  'Meu segundo maior desafio',
+  'Meu terceiro maior desafio',
+  'Meu desafio menos frequente'
+];
+
+function showResults(){
+  const ranked = computeScores();
+  const list = document.getElementById('resultsList');
+  list.innerHTML = '';
+  ranked.forEach((item, i) => {
+    const card = document.createElement('div');
+    card.className = 'result-card' + (i === 0 ? ' first' : '');
+    card.innerHTML = `
+      <div class="result-eyebrow">${RANK_LABELS[i]}</div>
+      <div class="result-header">
+        <span class="result-name">${item.name}</span>
+        <span class="result-pct">${item.pct}%</span>
+      </div>
+      <div class="result-bar-bg">
+        <div class="result-bar-fill" style="width:${item.pct}%; background:${i===0 ? '#007BEA' : '#999'};"></div>
+      </div>
+      <div class="result-block">
+        <div class="result-block-label">O que significa?</div>
+        <div class="result-desc">${item.meaning}</div>
+      </div>
+      <div class="result-block">
+        <div class="result-block-label">Quais são os efeitos desse desafio?</div>
+        <div class="result-desc">${item.effect}</div>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+  document.getElementById('progressBar').style.width = '100%';
+  goTo('screen-results');
+}
+
+function restartTest(){
+  currentIndex = 0;
+  answers = new Array(QUESTIONS.length).fill(null);
+  goTo('screen-cover');
+}
+
+function generatePDF(){
+  const btn = document.getElementById('btnDownload');
+  btn.textContent = '⏳ Gerando PDF...';
+  btn.disabled = true;
+
+  setTimeout(() => {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    let y = 20;
+
+    function drawHeader(){
+      doc.setFillColor(0, 123, 234);
+      doc.rect(0, 0, pageWidth, 30, 'F');
+      try{
+        doc.addImage('https://i.imgur.com/fUPVKmL.png', 'PNG', 15, 8, 30, 14);
+      }catch(e){}
+      doc.setTextColor(255,255,255);
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(15);
+      doc.text('Minha comunicação, comunica?', 15, 26);
+      doc.setTextColor(33,0,0);
+    }
+
+    function drawFooter(pageNum, totalPages){
+      doc.setFontSize(8);
+      doc.setTextColor(120,120,120);
+      doc.setFont('helvetica','normal');
+      doc.text('Crescimentum | crescimentum.com.br', 15, pageHeight - 10);
+      doc.text(`Página ${pageNum} / ${totalPages}`, pageWidth - 40, pageHeight - 10);
+      doc.setTextColor(33,0,0);
+    }
+
+    drawHeader();
+    y = 40;
+    doc.setFontSize(10);
+    doc.setTextColor(33,0,0);
+    doc.setFont('helvetica','normal');
+    const introText = 'Resultado do seu diagnóstico de padrões de comunicação, segundo os quatro passos da Comunicação Não Violenta.';
+    const introLines = doc.splitTextToSize(introText, pageWidth - 30);
+    doc.text(introLines, 15, y);
+    y += introLines.length * 5 + 8;
+
+    const ranked = computeScores();
+    ranked.forEach((item, i) => {
+      const isFirst = i === 0;
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica','normal');
+      const meaningLines = doc.splitTextToSize(item.meaning, pageWidth - 40);
+      const effectLines = doc.splitTextToSize(item.effect, pageWidth - 40);
+      const cardH = 26 + (meaningLines.length + effectLines.length) * 4 + 6;
+
+      if(y + cardH > 272){
+        doc.addPage();
+        y = 20;
+      }
+
+      doc.setFillColor(isFirst ? 235 : 250, isFirst ? 245 : 250, isFirst ? 255 : 250);
+      doc.setDrawColor(isFirst ? 0 : 221, isFirst ? 123 : 221, isFirst ? 234 : 221);
+      doc.roundedRect(15, y, pageWidth - 30, cardH, 2, 2, 'FD');
+
+      doc.setFontSize(7.5);
+      doc.setTextColor(120,120,120);
+      doc.setFont('helvetica','bold');
+      doc.text(RANK_LABELS[i].toUpperCase(), 20, y + 7);
+
+      doc.setFontSize(11);
+      doc.setTextColor(33,0,0);
+      doc.setFont('helvetica','normal');
+      doc.text(`${item.pct}%`, pageWidth - 30, y + 13);
+
+      doc.setFontSize(15);
+      doc.setTextColor(isFirst ? 0 : 33, isFirst ? 123 : 0, isFirst ? 234 : 0);
+      doc.setFont('helvetica','bold');
+      doc.text(item.name.toUpperCase(), 20, y + 15);
+
+      doc.setDrawColor(230,230,230);
+      doc.setFillColor(230,230,230);
+      doc.roundedRect(20, y + 12, pageWidth - 40, 2.5, 1, 1, 'F');
+      doc.setFillColor(isFirst ? 0 : 153, isFirst ? 123 : 153, isFirst ? 234 : 153);
+      doc.roundedRect(20, y + 12, (pageWidth - 40) * (item.pct/100), 2.5, 1, 1, 'F');
+
+      let ty = y + 20;
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica','bold');
+      doc.setTextColor(33,0,0);
+      doc.text('O que significa?', 20, ty);
+      ty += 4;
+      doc.setFont('helvetica','normal');
+      doc.setTextColor(120,120,120);
+      doc.text(meaningLines, 20, ty);
+      ty += meaningLines.length * 4 + 3;
+
+      doc.setFont('helvetica','bold');
+      doc.setTextColor(33,0,0);
+      doc.text('Quais são os efeitos desse desafio?', 20, ty);
+      ty += 4;
+      doc.setFont('helvetica','normal');
+      doc.setTextColor(120,120,120);
+      doc.text(effectLines, 20, ty);
+
+      y += cardH + 6;
+    });
+
+    doc.setFontSize(7);
+    doc.setTextColor(150,150,150);
+    doc.setFont('helvetica','normal');
+    if(y + 20 > 272){ doc.addPage(); y = 20; }
+    const sourceLines = doc.splitTextToSize(
+      'Este é um exercício de reflexão desenvolvido pela Crescimentum para fins de sensibilização prévia ao treinamento, não um instrumento psicométrico validado. Fonte teórica: ROSENBERG, Marshall B. Comunicação não violenta: técnicas para aprimorar relacionamentos pessoais e profissionais. Tradução de Mário Vilela. São Paulo: Ágora, 2006.',
+      pageWidth - 30
+    );
+    doc.text(sourceLines, 15, y + 10);
+
+    const totalPages = doc.internal.getNumberOfPages();
+    for(let p = 1; p <= totalPages; p++){
+      doc.setPage(p);
+      drawFooter(p, totalPages);
+    }
+
+    doc.save('Minha comunicacao comunica - Resultado.pdf');
+
+    btn.textContent = 'Baixar resultado em PDF';
+    btn.disabled = false;
+  }, 100);
+}
+</script>
+
+</body>
+</html>
